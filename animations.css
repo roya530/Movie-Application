@@ -1,0 +1,51 @@
+/* =========================================================================
+   animations.css
+   All @keyframes and animation-driven utility classes in one place, so
+   motion decisions are easy to audit and dial back if needed.
+   ========================================================================= */
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-slide-in {
+  animation: fadeSlideIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Staggered entrance for the hero's stacked elements */
+.hero__content .fade-slide-in:nth-child(1) { animation-delay: 0ms; }
+.hero__content .fade-slide-in:nth-child(2) { animation-delay: 90ms; }
+.hero__content .fade-slide-in:nth-child(3) { animation-delay: 180ms; }
+.hero__content .fade-slide-in:nth-child(4) { animation-delay: 270ms; }
+
+@keyframes shimmer {
+  0%   { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+@keyframes favPulse {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Slow ambient drift for the hero's glow blobs — gives the hero a living,
+   breathing feel without being distracting or resource-heavy. */
+@keyframes drift {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(30px, -20px) scale(1.08); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+.hero__glow--purple { animation: drift 14s ease-in-out infinite; }
+.hero__glow--cyan { animation: drift 18s ease-in-out infinite reverse; }
+.hero__glow--pink { animation: drift 11s ease-in-out infinite; }
+
+/* Mobile nav slide-down */
+@keyframes navSlideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}

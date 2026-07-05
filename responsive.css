@@ -1,0 +1,65 @@
+/* =========================================================================
+   responsive.css
+   Breakpoint overrides only — structural/color rules stay in style.css.
+   Mobile-first isn't used here since the base styles already target
+   desktop comfortably; these are max-width overrides going down in size.
+   ========================================================================= */
+
+/* ---------- Tablet (≤ 900px) ---------- */
+@media (max-width: 900px) {
+  .modal-content {
+    grid-template-columns: 1fr;
+    margin-top: -50px;
+  }
+  .modal-poster-wrap { max-width: 180px; margin: 0 auto; }
+  .modal-meta-grid { grid-template-columns: 1fr; }
+  .movie-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+}
+
+/* ---------- Mobile (≤ 640px) ---------- */
+@media (max-width: 640px) {
+  .navbar__inner { padding: 12px 16px; }
+
+  /* Hamburger appears, full nav collapses into a dropdown panel */
+  .hamburger { display: flex; }
+  .nav-links {
+    position: absolute;
+    top: 100%; left: 0; right: 0;
+    flex-direction: column;
+    background: var(--bg-elevated);
+    border-bottom: 1px solid var(--glass-border);
+    padding: 10px 16px 16px;
+    gap: 4px;
+    display: none;
+  }
+  .nav-links.is-open {
+    display: flex;
+    animation: navSlideDown 220ms ease both;
+  }
+  .nav-link { width: 100%; padding: 12px 14px; }
+
+  .hero { padding: 60px 18px 80px; }
+  .hero__title { font-size: 1.9rem; }
+  .search-bar { flex-wrap: wrap; padding: 12px; border-radius: 20px; }
+  .search-bar__input { width: 100%; order: 1; }
+  .search-bar__icon { order: 0; }
+  .search-bar__submit { order: 2; width: 100%; }
+
+  .results { padding: 0 16px 70px; }
+  .movie-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+  .movie-card__body { padding: 12px; }
+  .movie-card__title { font-size: 0.92rem; }
+
+  .modal { padding: 0; }
+  .modal__panel { max-height: 100vh; height: 100%; border-radius: 0; }
+  .modal-backdrop-image { border-radius: 0; height: 180px; }
+
+  .toast-container { width: 92vw; bottom: 16px; }
+  .back-to-top { bottom: 16px; right: 16px; }
+}
+
+/* ---------- Small phones (≤ 380px) ---------- */
+@media (max-width: 380px) {
+  .movie-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  .hero__title { font-size: 1.6rem; }
+}

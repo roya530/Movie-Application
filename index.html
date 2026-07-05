@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CineDrift — Find Your Next Favorite Movie</title>
+<meta name="description" content="A sleek, modern movie discovery app. Search, browse trending titles, and save your favorites." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="css/animations.css" />
+<link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+
+<!-- Scroll progress indicator -->
+<div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
+
+<!-- Skip link for keyboard/screen-reader users -->
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+<!-- ===================== NAVBAR ===================== -->
+<header class="navbar">
+  <div class="navbar__inner">
+    <a href="#" class="brand" data-section="trending" aria-label="CineDrift home">
+      <span class="brand__mark" aria-hidden="true">▶</span>
+      <span class="brand__name">CineDrift</span>
+    </a>
+
+    <nav class="nav-links" id="nav-links">
+      <a href="#" class="nav-link is-active" data-section="trending">Home</a>
+      <a href="#" class="nav-link" data-section="trending-only">Trending</a>
+      <a href="#" class="nav-link" data-section="favorites">Favorites</a>
+    </nav>
+
+    <div class="navbar__actions">
+      <button id="theme-toggle" class="icon-btn" aria-pressed="false" aria-label="Toggle light and dark mode">
+        <span class="theme-icon" aria-hidden="true">🌙</span>
+      </button>
+      <button id="nav-toggle" class="icon-btn hamburger" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main-content">
+
+  <!-- ===================== HERO ===================== -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero__glow hero__glow--purple" aria-hidden="true"></div>
+    <div class="hero__glow hero__glow--cyan" aria-hidden="true"></div>
+    <div class="hero__glow hero__glow--pink" aria-hidden="true"></div>
+
+    <div class="hero__content">
+      <p class="eyebrow fade-slide-in">Powered by curiosity, not algorithms</p>
+      <h1 id="hero-title" class="hero__title fade-slide-in">Find Your Next Favorite Movie 🎬</h1>
+      <p class="hero__subtitle fade-slide-in">Search thousands of titles, dig into the details, and build a watchlist that's actually yours.</p>
+
+      <form id="search-form" class="search-bar fade-slide-in" role="search">
+        <span class="search-bar__icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><line x1="21" y1="21" x2="16.65" y2="16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </span>
+        <input
+          type="text"
+          id="search-input"
+          class="search-bar__input"
+          placeholder="Search for a movie… try “Redline” or “Coastline”"
+          aria-label="Search for a movie"
+          autocomplete="off"
+        />
+        <button type="submit" class="btn btn--primary search-bar__submit">Search</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===================== RESULTS ===================== -->
+  <section class="results" aria-labelledby="results-heading">
+    <div class="results__header">
+      <h2 id="results-heading">Trending this week</h2>
+    </div>
+
+    <div id="movie-grid" class="movie-grid" role="list" aria-busy="false"></div>
+
+    <div id="empty-state" class="empty-state" hidden>
+      <div class="empty-state__icon" aria-hidden="true">🍿</div>
+      <p id="empty-state-message">No movies found.</p>
+    </div>
+
+    <div id="pagination" class="pagination" hidden>
+      <button id="load-more" class="btn btn--ghost">Load more movies</button>
+    </div>
+  </section>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <div class="site-footer__brand">
+        <span class="brand__mark" aria-hidden="true">▶</span>
+        <span class="brand__name">CineDrift</span>
+      </div>
+      <p class="site-footer__tagline">Built for people who fall down movie-night rabbit holes on purpose.</p>
+      <p class="site-footer__meta">Movie data via The Movie Database (TMDb). This project is not endorsed or certified by TMDb.</p>
+    </div>
+  </footer>
+</main>
+
+<!-- ===================== DETAILS MODAL ===================== -->
+<div id="details-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+  <div class="modal__panel">
+    <button id="modal-close" class="modal__close" aria-label="Close details">✕</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- Toasts -->
+<div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+<!-- Back to top -->
+<button id="back-to-top" class="back-to-top" aria-label="Back to top">↑</button>
+
+<!-- Scripts: order matters — each file depends on the one before it -->
+<script src="js/config.js"></script>
+<script src="js/helpers.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

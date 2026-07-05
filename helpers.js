@@ -1,0 +1,80 @@
+/**
+ * helpers.js
+ * -----------------------------------------------------------------------
+ * Small, pure, reusable utility functions. Nothing here touches the DOM
+ * or the network directly — that keeps them easy to reason about and test.
+ * -----------------------------------------------------------------------
+ */
+
+/**
+ * Debounce: returns a wrapped version of `fn` that only runs after `delay`
+ * ms have passed without being called again. This is what stops the movie
+ * search from firing an API request on every single keystroke.
+ */
+function debounce(fn, delay) {
+  let timeoutId;
+  return function debounced(...args) {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => fn.apply(this, args), delay);
+  };
+}
+
+/** Turns a TMDb path fragment into a full image URL, or a placeholder if none exists. */
+function buildImageUrl(path, size) {
+  if (!path) return null;
+  return `${CONFIG.IMAGE_BASE_URL}/${size}${path}`;
+}
+
+/** "2024-03-15" -> "2024". Falls back to "TBA" when the date is missing. */
+function getYear(dateString) {
+  if (!dateString) return 'TBA';
+  return dateString.split('-')[0];
+}
+
+/** "2024-03-15" -> "Mar 15, 2024" for the details modal. */
+function formatFullDate(dateString) {
+  if (!dateString) return 'Release date unknown';
+  const [y, m, d] = dateString.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+/** 138 (minutes) -> "2h 18m" */
+function formatRuntime(minutes) {
+  if (!minutes || minutes <= 0) return 'Runtime unknown';
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+
+/** 7.834 -> "7.8" */
+function formatRating(value) {
+  if (typeof value !== 'number') return 'N/A';
+  return value.toFixed(1);
+}
+
+/** [28, 12] -> "Action, Adventure" using the static genre map in config.js */
+function mapGenreIds(ids = []) {
+  return ids
+    .map((id) => CONFIG.GENRE_MAP[id])
+    .filter(Boolean)
+    .slice(0, 3)
+    .join(', ') || 'Uncategorized';
+}
+
+/** Escapes text before it's ever dropped into innerHTML, to avoid markup injection. */
+function escapeHtml(str = '') {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/** Clamps long overviews so cards stay a consistent height. */
+function truncate(str = '', max = 110) {
+  if (str.length <= max) return str;
+  return `${str.slice(0, max).trim()}…`;
+}
+
+/** Tiny query-selector shorthand used throughout ui.js */
+const qs = (selector, scope = document) => scope.querySelector(selector);
+const qsa = (selector, scope = document) => [...scope.querySelectorAll(selector)];
