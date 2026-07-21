@@ -53,13 +53,36 @@ function formatRating(value) {
   return value.toFixed(1);
 }
 
+/**
+ * Joins a list of "named things" into a comma-separated string. Accepts either
+ * plain strings or objects with a `name` field, drops empties, optionally caps
+ * the count, and returns `fallback` when nothing is left. Centralizes the
+ * `.map(x => x.name).join(', ') || fallback` pattern used across the UI.
+ */
+function joinNames(items = [], { limit = Infinity, fallback = '' } = {}) {
+  return items
+    .map((item) => (typeof item === 'string' ? item : item?.name))
+    .filter(Boolean)
+    .slice(0, limit)
+    .join(', ') || fallback;
+}
+
 /** [28, 12] -> "Action, Adventure" using the static genre map in config.js */
 function mapGenreIds(ids = []) {
-  return ids
-    .map((id) => CONFIG.GENRE_MAP[id])
-    .filter(Boolean)
-    .slice(0, 3)
-    .join(', ') || 'Uncategorized';
+  return joinNames(ids.map((id) => CONFIG.GENRE_MAP[id]), { limit: 3, fallback: 'Uncategorized' });
+}
+
+/**
+ * Builds the poster markup shared by movie cards and the details modal:
+ * an <img> when a poster path exists, otherwise a 🎬 placeholder div. `alt`
+ * is used verbatim, so callers must pass already-escaped text.
+ */
+function posterMarkup({ path, size = CONFIG.POSTER_SIZE, alt = '', baseClass, lazy = false } = {}) {
+  const url = buildImageUrl(path, size);
+  if (url) {
+    return `<img class="${baseClass}" src="${url}" alt="${alt}"${lazy ? ' loading="lazy"' : ''} />`;
+  }
+  return `<div class="${baseClass} ${baseClass}--placeholder" aria-hidden="true">🎬</div>`;
 }
 
 /** Escapes text before it's ever dropped into innerHTML, to avoid markup injection. */

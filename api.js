@@ -27,41 +27,49 @@ const Api = {
     return response.json();
   },
 
-  /** Popular/trending movies shown on first load. */
-  async getTrending(page = 1) {
-    if (!CONFIG.hasValidKey()) return DemoData.paginate(DemoData.trending, page);
+  /**
+   * Runs a live TMDb call, but transparently falls back to the built-in demo
+   * dataset when no API key is configured or the request fails. Every public
+   * method routes through here so the demo-mode/error handling lives in one
+   * place instead of being copy-pasted per endpoint.
+   */
+  async _requestOrDemo(fetchLive, getDemo) {
+    if (!CONFIG.hasValidKey()) return getDemo();
     try {
-      const data = await this._get('/trending/movie/week', { page });
-      return { results: data.results, totalPages: data.total_pages };
+      return await fetchLive();
     } catch (err) {
       console.error(err);
-      return DemoData.paginate(DemoData.trending, page);
+      return getDemo();
     }
+  },
+
+  /** Normalizes a paged TMDb list response into the app's { results, totalPages } shape. */
+  _toPage(data) {
+    return { results: data.results, totalPages: data.total_pages };
+  },
+
+  /** Popular/trending movies shown on first load. */
+  async getTrending(page = 1) {
+    return this._requestOrDemo(
+      async () => this._toPage(await this._get('/trending/movie/week', { page })),
+      () => DemoData.paginate(DemoData.trending, page)
+    );
   },
 
   /** Text search against TMDb's /search/movie endpoint. */
   async searchMovies(query, page = 1) {
-    if (!CONFIG.hasValidKey()) return DemoData.search(query, page);
-    try {
-      const data = await this._get('/search/movie', { query, page, include_adult: false });
-      return { results: data.results, totalPages: data.total_pages };
-    } catch (err) {
-      console.error(err);
-      return DemoData.search(query, page);
-    }
+    return this._requestOrDemo(
+      async () => this._toPage(await this._get('/search/movie', { query, page, include_adult: false })),
+      () => DemoData.search(query, page)
+    );
   },
 
   /** Full details for the modal: runtime, genres, production companies, etc. */
   async getMovieDetails(movieId) {
-    if (!CONFIG.hasValidKey()) return DemoData.details(movieId);
-    try {
-      return await this._get(`/movie/${movieId}`, {
-        append_to_response: 'credits,videos',
-      });
-    } catch (err) {
-      console.error(err);
-      return DemoData.details(movieId);
-    }
+    return this._requestOrDemo(
+      () => this._get(`/movie/${movieId}`, { append_to_response: 'credits,videos' }),
+      () => DemoData.details(movieId)
+    );
   },
 };
 

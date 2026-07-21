@@ -7,24 +7,34 @@
  */
 
 const Storage = {
+  /** Reads and JSON-parses a key, returning `fallback` if it's missing or unreadable. */
+  _readJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (err) {
+      console.error(`Could not read "${key}" from storage:`, err);
+      return fallback;
+    }
+  },
+
+  /** JSON-stringifies and persists a value under `key`, swallowing quota/serialization errors. */
+  _writeJson(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (err) {
+      console.error(`Could not save "${key}" to storage:`, err);
+    }
+  },
+
   /** Returns the array of favorited movies (empty array if none saved yet). */
   getFavorites() {
-    try {
-      const raw = localStorage.getItem(CONFIG.STORAGE_KEYS.FAVORITES);
-      return raw ? JSON.parse(raw) : [];
-    } catch (err) {
-      console.error('Could not read favorites from storage:', err);
-      return [];
-    }
+    return this._readJson(CONFIG.STORAGE_KEYS.FAVORITES, []);
   },
 
   /** Persists the full favorites array. */
   saveFavorites(favorites) {
-    try {
-      localStorage.setItem(CONFIG.STORAGE_KEYS.FAVORITES, JSON.stringify(favorites));
-    } catch (err) {
-      console.error('Could not save favorites to storage:', err);
-    }
+    this._writeJson(CONFIG.STORAGE_KEYS.FAVORITES, favorites);
   },
 
   /** True if a movie with this id is already favorited. Prevents duplicates. */
