@@ -19,9 +19,18 @@ function debounce(fn, delay) {
   };
 }
 
-/** Turns a TMDb path fragment into a full image URL, or a placeholder if none exists. */
+/**
+ * Turns a TMDb path fragment into a full image URL, or a placeholder if none
+ * exists. The path is validated against a strict allow-list of characters that
+ * legitimate TMDb image paths use, so a malicious/manipulated record (e.g. a
+ * favorite tampered with in localStorage) can't smuggle quotes, parentheses or
+ * angle brackets into the `src`/`style` attributes we later interpolate it into.
+ */
 function buildImageUrl(path, size) {
   if (!path) return null;
+  // TMDb paths look like "/abc123XYZ.jpg" — letters, digits, /._-
+  if (!/^\/[A-Za-z0-9._/-]+$/.test(path)) return null;
+  if (!/^[A-Za-z0-9]+$/.test(size)) return null;
   return `${CONFIG.IMAGE_BASE_URL}/${size}${path}`;
 }
 
@@ -80,16 +89,26 @@ function mapGenreIds(ids = []) {
 function posterMarkup({ path, size = CONFIG.POSTER_SIZE, alt = '', baseClass, lazy = false } = {}) {
   const url = buildImageUrl(path, size);
   if (url) {
-    return `<img class="${baseClass}" src="${url}" alt="${alt}"${lazy ? ' loading="lazy"' : ''} />`;
+    return `<img class="${baseClass}" src="${escapeHtml(url)}" alt="${alt}"${lazy ? ' loading="lazy"' : ''} />`;
   }
   return `<div class="${baseClass} ${baseClass}--placeholder" aria-hidden="true">🎬</div>`;
 }
 
-/** Escapes text before it's ever dropped into innerHTML, to avoid markup injection. */
-function escapeHtml(str = '') {
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
+/**
+ * Escapes a value before it's dropped into innerHTML, to avoid markup/attribute
+ * injection. Encodes the five characters that matter in HTML text *and* quoted
+ * attribute contexts. Note: the previous `textContent` -> `innerHTML` trick did
+ * NOT encode quotes, so any value interpolated into a "double-quoted" attribute
+ * (alt, aria-label, href, src, …) could break out and inject markup — this
+ * version closes that hole.
+ */
+function escapeHtml(value = '') {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 /** Clamps long overviews so cards stay a consistent height. */
@@ -101,3 +120,22 @@ function truncate(str = '', max = 110) {
 /** Tiny query-selector shorthand used throughout ui.js */
 const qs = (selector, scope = document) => scope.querySelector(selector);
 const qsa = (selector, scope = document) => [...scope.querySelectorAll(selector)];
+
+// Browser-safe CommonJS export so these helpers can be unit tested under Node.
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    debounce,
+    buildImageUrl,
+    getYear,
+    formatFullDate,
+    formatRuntime,
+    formatRating,
+    joinNames,
+    mapGenreIds,
+    posterMarkup,
+    escapeHtml,
+    truncate,
+    qs,
+    qsa,
+  };
+}

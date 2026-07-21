@@ -28,19 +28,13 @@ const Api = {
   },
 
   /**
-   * Runs a live TMDb call, but transparently falls back to the built-in demo
-   * dataset when no API key is configured or the request fails. Every public
-   * method routes through here so the demo-mode/error handling lives in one
-   * place instead of being copy-pasted per endpoint.
+   * Routes a call through the built-in demo dataset when no API key is
+   * configured, otherwise runs the live TMDb request. Centralizes the
+   * demo-mode guard shared by every public method. Live errors propagate to
+   * the caller (see _get) rather than being masked with demo data.
    */
-  async _requestOrDemo(fetchLive, getDemo) {
-    if (!CONFIG.hasValidKey()) return getDemo();
-    try {
-      return await fetchLive();
-    } catch (err) {
-      console.error(err);
-      return getDemo();
-    }
+  _requestOrDemo(fetchLive, getDemo) {
+    return CONFIG.hasValidKey() ? fetchLive() : getDemo();
   },
 
   /** Normalizes a paged TMDb list response into the app's { results, totalPages } shape. */
@@ -128,3 +122,8 @@ const DemoData = {
     };
   },
 };
+
+// Browser-safe CommonJS export so these modules can be unit tested under Node.
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { Api, DemoData };
+}

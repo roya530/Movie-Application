@@ -58,3 +58,10 @@ const CONFIG = {
 CONFIG.hasValidKey = function () {
   return Boolean(this.API_KEY) && this.API_KEY !== 'YOUR_TMDB_API_KEY_HERE';
 };
+
+// Browser-safe CommonJS export so this module can be unit tested under Node.
+// In the browser `module` is undefined and this block is skipped, leaving the
+// global `CONFIG` behaviour unchanged.
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = CONFIG;
+}

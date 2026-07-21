@@ -18,12 +18,17 @@ const Storage = {
     }
   },
 
-  /** JSON-stringifies and persists a value under `key`, swallowing quota/serialization errors. */
-  _writeJson(key, value) {
+  /**
+   * JSON-stringifies and persists a value under `key`. Always logs on failure;
+   * when `rethrow` is set the error is re-thrown so callers can react to a
+   * failed write (e.g. storage quota exceeded or disabled).
+   */
+  _writeJson(key, value, { rethrow = false } = {}) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch (err) {
       console.error(`Could not save "${key}" to storage:`, err);
+      if (rethrow) throw err;
     }
   },
 
@@ -32,9 +37,13 @@ const Storage = {
     return this._readJson(CONFIG.STORAGE_KEYS.FAVORITES, []);
   },
 
-  /** Persists the full favorites array. */
+  /**
+   * Persists the full favorites array. Rethrows on failure (e.g. storage
+   * quota exceeded or disabled) so callers can tell the user the change
+   * didn't stick instead of the write silently disappearing.
+   */
   saveFavorites(favorites) {
-    this._writeJson(CONFIG.STORAGE_KEYS.FAVORITES, favorites);
+    this._writeJson(CONFIG.STORAGE_KEYS.FAVORITES, favorites, { rethrow: true });
   },
 
   /** True if a movie with this id is already favorited. Prevents duplicates. */
@@ -67,11 +76,29 @@ const Storage = {
 
   /** Reads the saved theme ('dark' | 'light'), defaulting to 'dark'. */
   getTheme() {
-    return localStorage.getItem(CONFIG.STORAGE_KEYS.THEME) || 'dark';
+    try {
+      return localStorage.getItem(CONFIG.STORAGE_KEYS.THEME) || 'dark';
+    } catch (err) {
+      console.error('Could not read theme from storage:', err);
+      return 'dark';
+    }
   },
 
-  /** Persists the chosen theme. */
+  /**
+   * Persists the chosen theme. A failed write is non-critical (the theme is
+   * already applied in-memory for this session), so it's logged rather than
+   * thrown — but it is no longer swallowed invisibly.
+   */
   saveTheme(theme) {
-    localStorage.setItem(CONFIG.STORAGE_KEYS.THEME, theme);
+    try {
+      localStorage.setItem(CONFIG.STORAGE_KEYS.THEME, theme);
+    } catch (err) {
+      console.error('Could not save theme to storage:', err);
+    }
   },
 };
+
+// Browser-safe CommonJS export so this module can be unit tested under Node.
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = Storage;
+}
