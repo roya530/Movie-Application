@@ -173,34 +173,21 @@ describe('Api (live mode — valid key)', () => {
     expect(calledUrl.searchParams.get('append_to_response')).toBe('credits,videos');
   });
 
-  it('falls back to demo data when the request is not ok', async () => {
-    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+  it('propagates an HTTP error instead of masking it with demo data', async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 500 });
 
-    const { results } = await Api.getTrending(1);
-
-    expect(results.length).toBeGreaterThan(0); // demo fallback
-    expect(spy).toHaveBeenCalled();
+    await expect(Api.getTrending(1)).rejects.toThrow('TMDb request failed (500)');
   });
 
-  it('falls back to demo data when fetch rejects', async () => {
-    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+  it('propagates a network error from searchMovies', async () => {
     global.fetch = jest.fn().mockRejectedValue(new Error('network down'));
 
-    const { results } = await Api.searchMovies('nightshade', 1);
-
-    expect(results.map((m) => m.id)).toContain(1001); // demo fallback
-    expect(spy).toHaveBeenCalled();
+    await expect(Api.searchMovies('nightshade', 1)).rejects.toThrow('network down');
   });
 
-  it('getMovieDetails falls back to demo data on error', async () => {
-    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+  it('propagates an error from getMovieDetails', async () => {
     global.fetch = jest.fn().mockRejectedValue(new Error('boom'));
 
-    const details = await Api.getMovieDetails(1003);
-
-    expect(details.id).toBe(1003);
-    expect(details.runtime).toBe(108);
-    expect(spy).toHaveBeenCalled();
+    await expect(Api.getMovieDetails(1003)).rejects.toThrow('boom');
   });
 });
