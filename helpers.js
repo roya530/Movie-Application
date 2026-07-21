@@ -97,3 +97,20 @@ function truncate(str = '', max = 110) {
 /** Tiny query-selector shorthand used throughout ui.js */
 const qs = (selector, scope = document) => scope.querySelector(selector);
 const qsa = (selector, scope = document) => [...scope.querySelectorAll(selector)];
+
+// Browser-safe CommonJS export so these helpers can be unit tested under Node.
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    debounce,
+    buildImageUrl,
+    getYear,
+    formatFullDate,
+    formatRuntime,
+    formatRating,
+    mapGenreIds,
+    escapeHtml,
+    truncate,
+    qs,
+    qsa,
+  };
+}

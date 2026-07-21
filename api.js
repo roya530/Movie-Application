@@ -120,3 +120,8 @@ const DemoData = {
     };
   },
 };
+
+// Browser-safe CommonJS export so these modules can be unit tested under Node.
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { Api, DemoData };
+}
