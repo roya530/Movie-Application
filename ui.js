@@ -92,7 +92,7 @@ const UI = {
     }
 
     // Fade-in each newly added card (staggered) instead of one flat pop-in.
-    const cards = append ? qsa('.movie-card', this.els.grid) : qsa('.movie-card', this.els.grid);
+    const cards = qsa('.movie-card', this.els.grid);
     const newCards = append ? cards.slice(-movies.length) : cards;
     newCards.forEach((card, i) => {
       card.style.animationDelay = `${Math.min(i, 8) * 45}ms`;
@@ -101,7 +101,6 @@ const UI = {
   },
 
   _movieCardTemplate(movie, isFavorite) {
-    const poster = escapeHtml(buildImageUrl(movie.poster_path, CONFIG.POSTER_SIZE) || '');
     const year = escapeHtml(getYear(movie.release_date));
     const rating = escapeHtml(formatRating(movie.vote_average));
     const genres = escapeHtml(mapGenreIds(movie.genre_ids));
@@ -113,9 +112,7 @@ const UI = {
     return `
       <article class="movie-card" data-id="${id}" tabindex="0" aria-label="${title}, ${year}">
         <div class="movie-card__poster-wrap">
-          ${poster
-            ? `<img class="movie-card__poster" src="${poster}" alt="Poster for ${title}" loading="lazy" />`
-            : `<div class="movie-card__poster movie-card__poster--placeholder" aria-hidden="true">🎬</div>`}
+          ${posterMarkup({ path: movie.poster_path, alt: `Poster for ${title}`, baseClass: 'movie-card__poster', lazy: true })}
           ${isHot ? `<span class="badge badge--hot">🔥 Popular</span>` : ''}
           <button
             class="fav-btn ${isFavorite ? 'is-active' : ''}"
@@ -168,20 +165,17 @@ const UI = {
   // ---------------------------------------------------------------------
   openModal(details) {
     const backdrop = escapeHtml(buildImageUrl(details.backdrop_path, CONFIG.BACKDROP_SIZE) || '');
-    const poster = escapeHtml(buildImageUrl(details.poster_path, CONFIG.POSTER_SIZE) || '');
     const director = details.credits?.crew?.find((c) => c.job === 'Director')?.name;
-    const cast = (details.credits?.cast || []).slice(0, 5).map((c) => c.name).join(', ');
+    const cast = joinNames(details.credits?.cast, { limit: 5 });
     const trailer = (details.videos?.results || []).find((v) => v.site === 'YouTube' && v.type === 'Trailer');
-    const genreNames = (details.genres || []).map((g) => g.name).join(', ') || 'Uncategorized';
-    const companies = (details.production_companies || []).map((c) => c.name).join(', ') || 'Independent';
+    const genreNames = joinNames(details.genres, { fallback: 'Uncategorized' });
+    const companies = joinNames(details.production_companies, { fallback: 'Independent' });
 
     this.els.modalBody.innerHTML = `
       ${backdrop ? `<div class="modal-backdrop-image" style="background-image:url('${backdrop}')"></div>` : ''}
       <div class="modal-content">
         <div class="modal-poster-wrap">
-          ${poster
-            ? `<img src="${poster}" alt="Poster for ${escapeHtml(details.title)}" class="modal-poster" />`
-            : `<div class="modal-poster modal-poster--placeholder" aria-hidden="true">🎬</div>`}
+          ${posterMarkup({ path: details.poster_path, alt: `Poster for ${escapeHtml(details.title)}`, baseClass: 'modal-poster' })}
         </div>
         <div class="modal-info">
           <h2 class="modal-title">${escapeHtml(details.title)}</h2>

@@ -28,30 +28,42 @@ const Api = {
   },
 
   /**
-   * Popular/trending movies shown on first load.
-   * In demo mode (no key) returns the built-in dataset. With a real key any
-   * network/HTTP error is propagated to the caller so the UI can surface it,
-   * rather than being silently masked with demo data.
+   * Routes a call through the built-in demo dataset when no API key is
+   * configured, otherwise runs the live TMDb request. Centralizes the
+   * demo-mode guard shared by every public method. Live errors propagate to
+   * the caller (see _get) rather than being masked with demo data.
    */
-  async getTrending(page = 1) {
-    if (!CONFIG.hasValidKey()) return DemoData.paginate(DemoData.trending, page);
-    const data = await this._get('/trending/movie/week', { page });
+  _requestOrDemo(fetchLive, getDemo) {
+    return CONFIG.hasValidKey() ? fetchLive() : getDemo();
+  },
+
+  /** Normalizes a paged TMDb list response into the app's { results, totalPages } shape. */
+  _toPage(data) {
     return { results: data.results, totalPages: data.total_pages };
+  },
+
+  /** Popular/trending movies shown on first load. */
+  async getTrending(page = 1) {
+    return this._requestOrDemo(
+      async () => this._toPage(await this._get('/trending/movie/week', { page })),
+      () => DemoData.paginate(DemoData.trending, page)
+    );
   },
 
   /** Text search against TMDb's /search/movie endpoint. */
   async searchMovies(query, page = 1) {
-    if (!CONFIG.hasValidKey()) return DemoData.search(query, page);
-    const data = await this._get('/search/movie', { query, page, include_adult: false });
-    return { results: data.results, totalPages: data.total_pages };
+    return this._requestOrDemo(
+      async () => this._toPage(await this._get('/search/movie', { query, page, include_adult: false })),
+      () => DemoData.search(query, page)
+    );
   },
 
   /** Full details for the modal: runtime, genres, production companies, etc. */
   async getMovieDetails(movieId) {
-    if (!CONFIG.hasValidKey()) return DemoData.details(movieId);
-    return this._get(`/movie/${movieId}`, {
-      append_to_response: 'credits,videos',
-    });
+    return this._requestOrDemo(
+      () => this._get(`/movie/${movieId}`, { append_to_response: 'credits,videos' }),
+      () => DemoData.details(movieId)
+    );
   },
 };
 

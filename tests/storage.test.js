@@ -36,13 +36,13 @@ describe('Storage — favorites', () => {
       expect(JSON.parse(localStorage.getItem(FAVORITES))).toEqual([movieA, movieB]);
     });
 
-    it('logs instead of throwing when the write fails', () => {
+    it('logs and rethrows when the write fails', () => {
       const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
       jest.spyOn(Storage, 'saveFavorites'); // keep real impl
       jest.spyOn(window.localStorage.__proto__, 'setItem').mockImplementation(() => {
         throw new Error('quota exceeded');
       });
-      expect(() => Storage.saveFavorites([movieA])).not.toThrow();
+      expect(() => Storage.saveFavorites([movieA])).toThrow('quota exceeded');
       expect(spy).toHaveBeenCalled();
     });
   });
