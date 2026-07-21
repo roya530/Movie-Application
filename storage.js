@@ -18,12 +18,17 @@ const Storage = {
     }
   },
 
-  /** Persists the full favorites array. */
+  /**
+   * Persists the full favorites array. Rethrows on failure (e.g. storage
+   * quota exceeded or disabled) so callers can tell the user the change
+   * didn't stick instead of the write silently disappearing.
+   */
   saveFavorites(favorites) {
     try {
       localStorage.setItem(CONFIG.STORAGE_KEYS.FAVORITES, JSON.stringify(favorites));
     } catch (err) {
       console.error('Could not save favorites to storage:', err);
+      throw err;
     }
   },
 
@@ -57,12 +62,25 @@ const Storage = {
 
   /** Reads the saved theme ('dark' | 'light'), defaulting to 'dark'. */
   getTheme() {
-    return localStorage.getItem(CONFIG.STORAGE_KEYS.THEME) || 'dark';
+    try {
+      return localStorage.getItem(CONFIG.STORAGE_KEYS.THEME) || 'dark';
+    } catch (err) {
+      console.error('Could not read theme from storage:', err);
+      return 'dark';
+    }
   },
 
-  /** Persists the chosen theme. */
+  /**
+   * Persists the chosen theme. A failed write is non-critical (the theme is
+   * already applied in-memory for this session), so it's logged rather than
+   * thrown — but it is no longer swallowed invisibly.
+   */
   saveTheme(theme) {
-    localStorage.setItem(CONFIG.STORAGE_KEYS.THEME, theme);
+    try {
+      localStorage.setItem(CONFIG.STORAGE_KEYS.THEME, theme);
+    } catch (err) {
+      console.error('Could not save theme to storage:', err);
+    }
   },
 };
 
