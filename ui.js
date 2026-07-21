@@ -101,16 +101,17 @@ const UI = {
   },
 
   _movieCardTemplate(movie, isFavorite) {
-    const poster = buildImageUrl(movie.poster_path, CONFIG.POSTER_SIZE);
-    const year = getYear(movie.release_date);
-    const rating = formatRating(movie.vote_average);
-    const genres = mapGenreIds(movie.genre_ids);
+    const poster = escapeHtml(buildImageUrl(movie.poster_path, CONFIG.POSTER_SIZE) || '');
+    const year = escapeHtml(getYear(movie.release_date));
+    const rating = escapeHtml(formatRating(movie.vote_average));
+    const genres = escapeHtml(mapGenreIds(movie.genre_ids));
     const overview = truncate(movie.overview || 'No synopsis available yet.', 100);
     const title = escapeHtml(movie.title || 'Untitled');
+    const id = escapeHtml(movie.id);
     const isHot = movie.popularity > 500;
 
     return `
-      <article class="movie-card" data-id="${movie.id}" tabindex="0" aria-label="${title}, ${year}">
+      <article class="movie-card" data-id="${id}" tabindex="0" aria-label="${title}, ${year}">
         <div class="movie-card__poster-wrap">
           ${poster
             ? `<img class="movie-card__poster" src="${poster}" alt="Poster for ${title}" loading="lazy" />`
@@ -119,7 +120,7 @@ const UI = {
           <button
             class="fav-btn ${isFavorite ? 'is-active' : ''}"
             data-action="toggle-favorite"
-            data-id="${movie.id}"
+            data-id="${id}"
             aria-pressed="${isFavorite}"
             aria-label="${isFavorite ? 'Remove from favorites' : 'Add to favorites'}"
           >${isFavorite ? '♥' : '♡'}</button>
@@ -131,7 +132,7 @@ const UI = {
           </div>
           <p class="movie-card__meta">${year} • ${genres}</p>
           <p class="movie-card__overview">${escapeHtml(overview)}</p>
-          <button class="btn btn--ghost btn--block" data-action="view-details" data-id="${movie.id}">
+          <button class="btn btn--ghost btn--block" data-action="view-details" data-id="${id}">
             View details
           </button>
         </div>
@@ -166,8 +167,8 @@ const UI = {
   // Details modal
   // ---------------------------------------------------------------------
   openModal(details) {
-    const backdrop = buildImageUrl(details.backdrop_path, CONFIG.BACKDROP_SIZE);
-    const poster = buildImageUrl(details.poster_path, CONFIG.POSTER_SIZE);
+    const backdrop = escapeHtml(buildImageUrl(details.backdrop_path, CONFIG.BACKDROP_SIZE) || '');
+    const poster = escapeHtml(buildImageUrl(details.poster_path, CONFIG.POSTER_SIZE) || '');
     const director = details.credits?.crew?.find((c) => c.job === 'Director')?.name;
     const cast = (details.credits?.cast || []).slice(0, 5).map((c) => c.name).join(', ');
     const trailer = (details.videos?.results || []).find((v) => v.site === 'YouTube' && v.type === 'Trailer');
@@ -185,23 +186,23 @@ const UI = {
         <div class="modal-info">
           <h2 class="modal-title">${escapeHtml(details.title)}</h2>
           <div class="modal-tags">
-            <span>${getYear(details.release_date)}</span>
+            <span>${escapeHtml(getYear(details.release_date))}</span>
             <span>•</span>
-            <span>${formatRuntime(details.runtime)}</span>
+            <span>${escapeHtml(formatRuntime(details.runtime))}</span>
             <span>•</span>
-            <span>★ ${formatRating(details.vote_average)} (${(details.vote_count || 0).toLocaleString()} votes)</span>
+            <span>★ ${escapeHtml(formatRating(details.vote_average))} (${escapeHtml((Number(details.vote_count) || 0).toLocaleString())} votes)</span>
           </div>
           <p class="modal-overview">${escapeHtml(details.overview || 'No synopsis available.')}</p>
           <dl class="modal-meta-grid">
             <div><dt>Genres</dt><dd>${escapeHtml(genreNames)}</dd></div>
             <div><dt>Language</dt><dd>${escapeHtml((details.original_language || 'n/a').toUpperCase())}</dd></div>
-            <div><dt>Release date</dt><dd>${formatFullDate(details.release_date)}</dd></div>
+            <div><dt>Release date</dt><dd>${escapeHtml(formatFullDate(details.release_date))}</dd></div>
             <div><dt>Production</dt><dd>${escapeHtml(companies)}</dd></div>
             ${director ? `<div><dt>Director</dt><dd>${escapeHtml(director)}</dd></div>` : ''}
             ${cast ? `<div><dt>Cast</dt><dd>${escapeHtml(cast)}</dd></div>` : ''}
           </dl>
-          ${trailer
-            ? `<a class="btn btn--primary" target="_blank" rel="noopener" href="${CONFIG.YOUTUBE_WATCH_URL}${trailer.key}">▶ Watch trailer</a>`
+          ${trailer && /^[A-Za-z0-9_-]+$/.test(trailer.key || '')
+            ? `<a class="btn btn--primary" target="_blank" rel="noopener noreferrer" href="${escapeHtml(CONFIG.YOUTUBE_WATCH_URL + trailer.key)}">▶ Watch trailer</a>`
             : `<button class="btn btn--primary" disabled title="No trailer available for this title">▶ Trailer unavailable</button>`}
         </div>
       </div>
