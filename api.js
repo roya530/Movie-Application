@@ -27,41 +27,31 @@ const Api = {
     return response.json();
   },
 
-  /** Popular/trending movies shown on first load. */
+  /**
+   * Popular/trending movies shown on first load.
+   * In demo mode (no key) returns the built-in dataset. With a real key any
+   * network/HTTP error is propagated to the caller so the UI can surface it,
+   * rather than being silently masked with demo data.
+   */
   async getTrending(page = 1) {
     if (!CONFIG.hasValidKey()) return DemoData.paginate(DemoData.trending, page);
-    try {
-      const data = await this._get('/trending/movie/week', { page });
-      return { results: data.results, totalPages: data.total_pages };
-    } catch (err) {
-      console.error(err);
-      return DemoData.paginate(DemoData.trending, page);
-    }
+    const data = await this._get('/trending/movie/week', { page });
+    return { results: data.results, totalPages: data.total_pages };
   },
 
   /** Text search against TMDb's /search/movie endpoint. */
   async searchMovies(query, page = 1) {
     if (!CONFIG.hasValidKey()) return DemoData.search(query, page);
-    try {
-      const data = await this._get('/search/movie', { query, page, include_adult: false });
-      return { results: data.results, totalPages: data.total_pages };
-    } catch (err) {
-      console.error(err);
-      return DemoData.search(query, page);
-    }
+    const data = await this._get('/search/movie', { query, page, include_adult: false });
+    return { results: data.results, totalPages: data.total_pages };
   },
 
   /** Full details for the modal: runtime, genres, production companies, etc. */
   async getMovieDetails(movieId) {
     if (!CONFIG.hasValidKey()) return DemoData.details(movieId);
-    try {
-      return await this._get(`/movie/${movieId}`, {
-        append_to_response: 'credits,videos',
-      });
-    } catch (err) {
-      console.error(err);
-      return DemoData.details(movieId);
-    }
+    return this._get(`/movie/${movieId}`, {
+      append_to_response: 'credits,videos',
+    });
   },
 };
 

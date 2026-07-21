@@ -134,10 +134,14 @@ const App = {
     UI.setEmptyStateMessage('Nothing trending right now — try searching for a title instead.');
     UI.showSkeletons();
 
-    const { results, totalPages } = await Api.getTrending(1);
-    this.state.totalPages = totalPages;
-    UI.renderMovies(results, { favoriteIds: this._favoriteIdSet() });
-    UI.setLoadMoreState({ visible: results.length > 0, disabled: totalPages <= 1 });
+    try {
+      const { results, totalPages } = await Api.getTrending(1);
+      this.state.totalPages = totalPages;
+      UI.renderMovies(results, { favoriteIds: this._favoriteIdSet() });
+      UI.setLoadMoreState({ visible: results.length > 0, disabled: totalPages <= 1 });
+    } catch (err) {
+      this._handleLoadError(err, "Couldn't load trending movies. Please try again.");
+    }
   },
 
   async handleSearch(rawQuery) {
@@ -153,10 +157,14 @@ const App = {
     UI.setEmptyStateMessage(`No movies matched "${query}". Try a different title.`);
     UI.showSkeletons();
 
-    const { results, totalPages } = await Api.searchMovies(query, 1);
-    this.state.totalPages = totalPages;
-    UI.renderMovies(results, { favoriteIds: this._favoriteIdSet() });
-    UI.setLoadMoreState({ visible: results.length > 0, disabled: totalPages <= 1 });
+    try {
+      const { results, totalPages } = await Api.searchMovies(query, 1);
+      this.state.totalPages = totalPages;
+      UI.renderMovies(results, { favoriteIds: this._favoriteIdSet() });
+      UI.setLoadMoreState({ visible: results.length > 0, disabled: totalPages <= 1 });
+    } catch (err) {
+      this._handleLoadError(err, `Couldn't search for "${query}". Please try again.`);
+    }
   },
 
   loadFavorites() {
@@ -170,20 +178,43 @@ const App = {
 
   async loadNextPage() {
     if (this.state.page >= this.state.totalPages) return;
-    this.state.page += 1;
+    const nextPage = this.state.page + 1;
     UI.setLoadMoreState({ visible: true, loading: true, disabled: true });
 
-    const fetcher = this.state.view === 'search'
-      ? Api.searchMovies(this.state.query, this.state.page)
-      : Api.getTrending(this.state.page);
+    try {
+      const { results } = this.state.view === 'search'
+        ? await Api.searchMovies(this.state.query, nextPage)
+        : await Api.getTrending(nextPage);
 
-    const { results } = await fetcher;
-    UI.renderMovies(results, { append: true, favoriteIds: this._favoriteIdSet() });
-    UI.setLoadMoreState({
-      visible: true,
-      loading: false,
-      disabled: this.state.page >= this.state.totalPages,
-    });
+      // Only commit the page advance once the fetch actually succeeds, so a
+      // failed request can be retried instead of silently skipping a page.
+      this.state.page = nextPage;
+      UI.renderMovies(results, { append: true, favoriteIds: this._favoriteIdSet() });
+      UI.setLoadMoreState({
+        visible: true,
+        loading: false,
+        disabled: this.state.page >= this.state.totalPages,
+      });
+    } catch (err) {
+      console.error(err);
+      UI.showToast("Couldn't load more movies. Please try again.", 'error');
+      // Leave the current results in place and re-enable the button to retry.
+      UI.setLoadMoreState({ visible: true, loading: false, disabled: false });
+    }
+  },
+
+  // ---------------------------------------------------------------------
+  // Shared error handling for the primary "load a fresh grid" flows.
+  // Logs the error, tells the user, and leaves the grid in a clean empty
+  // state instead of a stuck skeleton or a silent failure.
+  // ---------------------------------------------------------------------
+  _handleLoadError(err, message) {
+    console.error(err);
+    this.state.totalPages = 1;
+    UI.setEmptyStateMessage(message);
+    UI.renderMovies([], { favoriteIds: this._favoriteIdSet() });
+    UI.setLoadMoreState({ visible: false });
+    UI.showToast(message, 'error');
   },
 
   // ---------------------------------------------------------------------
@@ -199,7 +230,17 @@ const App = {
 
     if (!movieRecord) return;
 
-    const { isNowFavorite } = Storage.toggleFavorite(movieRecord);
+    let isNowFavorite;
+    try {
+      ({ isNowFavorite } = Storage.toggleFavorite(movieRecord));
+    } catch (err) {
+      // The write failed (e.g. storage full/disabled). Don't leave the button
+      // showing a state that wasn't actually persisted — tell the user.
+      console.error(err);
+      UI.showToast(`Couldn't update favorites for "${title}". Please try again.`, 'error');
+      return;
+    }
+
     UI.syncFavoriteButton(movieId, isNowFavorite);
     UI.showToast(isNowFavorite ? `Added "${title}" to favorites` : `Removed "${title}" from favorites`, isNowFavorite ? 'success' : 'default');
 
