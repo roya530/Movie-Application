@@ -65,3 +65,8 @@ const Storage = {
     localStorage.setItem(CONFIG.STORAGE_KEYS.THEME, theme);
   },
 };
+
+// Browser-safe CommonJS export so this module can be unit tested under Node.
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = Storage;
+}
